@@ -1,0 +1,141 @@
+#define BLYNK_TEMPLATE_ID "TMPL3dEDV95bS"
+#define BLYNK_TEMPLATE_NAME "BOMB DETECTION ROBOT"
+#define BLYNK_AUTH_TOKEN "EWJVn7r3SNF0imxYyaUBWmZQklni-CU-"
+
+#ifdef ESP32
+  #include <WiFi.h>
+  #include <BlynkSimpleEsp32.h>
+#else
+  #include <ESP8266WiFi.h>
+  #include <BlynkSimpleEsp8266.h>
+#endif
+
+#define BLYNK_PRINT Serial
+ 
+char auth[] = "EWJVn7r3SNF0imxYyaUBWmZQklni-CU-";    // authuntifaction id
+char ssid[] = "project01";   //wifi name
+char pass[] = "project01";   //wifi password
+
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27,16,2);    //D1-SCL   D2-SDA
+
+#define ldr 32
+int ldr_sense;
+String status=" ";
+
+#define ldr1 33
+int ldr1_sense;
+
+#define ldr2 25
+int ldr2_sense; 
+
+#define buzzer 23
+int a=0,b=0;
+
+void setup()
+{
+  Serial.begin(9600);
+   
+  lcd.init();
+  lcd.backlight();
+
+  pinMode(ldr,INPUT);
+  pinMode(ldr1,INPUT);
+  pinMode(ldr2,INPUT);
+
+  pinMode(2,OUTPUT);
+  digitalWrite(2,LOW);
+
+  pinMode(buzzer,OUTPUT);
+  digitalWrite(buzzer,LOW);
+
+  lcd.clear();
+  lcd.print("CONNECTING TO...");
+  lcd.setCursor(0,1);
+  lcd.print(ssid);
+  delay(500);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, pass);
+  
+  while(WiFi.status() != WL_CONNECTED)
+  {
+    delay(1000);
+    Serial.println("Connecting to WiFi..");
+  }
+  Serial.println(WiFi.localIP());
+
+  lcd.clear();
+  lcd.print(" WIFI CONNECTED ");
+  lcd.setCursor(0,1);
+  lcd.print(WiFi.localIP());
+  delay(1000);
+
+  Blynk.config(auth);
+}
+void beep()
+{
+  digitalWrite(buzzer,HIGH);delay(300);digitalWrite(buzzer,LOW);delay(200);
+}
+void loop ()
+{
+  Blynk.run();
+
+  ldr_sense=analogRead(ldr);
+  ldr_sense=map(ldr_sense,0,4096,100,0);
+
+  ldr1_sense=analogRead(ldr1);
+  ldr1_sense=map(ldr1_sense,0,4096,100,0);
+
+  ldr2_sense=analogRead(ldr2);
+  ldr2_sense=map(ldr2_sense,0,4096,100,0);
+
+  if(ldr_sense <= 30)
+  {
+    status="NIGHT";
+    light_check();
+  }
+  else
+  {
+    status="MORNING";
+  }
+  if(a==1)
+  {
+    Blynk.logEvent("light1_alert");
+  }
+  if(b==1)
+  {
+    Blynk.logEvent("light2_alert");
+  }
+  
+  lcd.clear();
+  lcd.print("STATUS: ");lcd.print(status);
+  digitalWrite(2,LOW);delay(500);digitalWrite(2,HIGH);delay(500);
+  lcd.clear();
+  lcd.print("LED 1 : ");lcd.print(ldr1_sense);
+  lcd.setCursor(0,1);
+  lcd.print("LED 2 :");lcd.print(ldr1_sense);
+  digitalWrite(2,LOW);delay(500);digitalWrite(2,HIGH);delay(500);
+}
+void light_check()
+{
+  if(ldr1_sense<=30)
+  {
+    a=a+1;
+    Serial.println("LIGHT 1 ALERT");
+  }
+  else
+  {
+    a=0;
+  }
+
+  if(ldr2_sense<=30)
+  {
+    b=b+1;
+    Serial.println("LIGHT 2 ALERT");
+  }
+  else
+  {
+    b=0;
+  }
+}
